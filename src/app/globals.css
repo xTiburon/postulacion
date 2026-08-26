@@ -1,0 +1,116 @@
+@import "tailwindcss";
+
+:root {
+  --color-void: #05060c;
+  --color-panel: #0d101d;
+  --color-panel-border: #1f2437;
+  --color-text: #e7e9f5;
+  --color-muted: #9398b3;
+  --color-accent: #8b5cf6;
+  --color-accent-2: #22d3ee;
+  --color-success: #34d399;
+  --color-warning: #fbbf24;
+  --color-danger: #f87171;
+}
+
+@theme inline {
+  --color-void: var(--color-void);
+  --color-panel: var(--color-panel);
+  --color-panel-border: var(--color-panel-border);
+  --color-text: var(--color-text);
+  --color-muted: var(--color-muted);
+  --color-accent: var(--color-accent);
+  --color-accent-2: var(--color-accent-2);
+  --color-success: var(--color-success);
+  --color-warning: var(--color-warning);
+  --color-danger: var(--color-danger);
+  --font-display: var(--font-orbitron);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+* {
+  border-color: var(--color-panel-border);
+}
+
+html {
+  background: var(--color-void);
+  color-scheme: dark;
+}
+
+body {
+  background: var(--color-void);
+  color: var(--color-text);
+  font-family: var(--font-sans), Arial, Helvetica, sans-serif;
+  position: relative;
+  min-height: 100dvh;
+}
+
+/* Fondo tipo "humo" — negro profundo con nubes de luz muy suaves y lentas, sin imágenes externas */
+.smoke-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  background: radial-gradient(120% 100% at 50% -10%, #12141f 0%, var(--color-void) 55%);
+}
+
+.smoke-bg::before,
+.smoke-bg::after {
+  content: "";
+  position: absolute;
+  inset: -20%;
+  background-image:
+    radial-gradient(38% 30% at 18% 20%, color-mix(in srgb, var(--color-accent) 20%, transparent), transparent 70%),
+    radial-gradient(42% 34% at 82% 12%, color-mix(in srgb, var(--color-accent-2) 14%, transparent), transparent 70%),
+    radial-gradient(46% 38% at 50% 95%, color-mix(in srgb, var(--color-accent) 16%, transparent), transparent 70%),
+    radial-gradient(30% 26% at 90% 80%, color-mix(in srgb, #ffffff 6%, transparent), transparent 70%);
+  filter: blur(60px);
+  opacity: 0.8;
+  animation: smoke-drift 50s ease-in-out infinite alternate;
+}
+
+.smoke-bg::after {
+  filter: blur(90px);
+  opacity: 0.5;
+  animation-duration: 70s;
+  animation-direction: alternate-reverse;
+}
+
+@keyframes smoke-drift {
+  from { transform: translate3d(-3%, -2%, 0) scale(1); }
+  to { transform: translate3d(3%, 2%, 0) scale(1.06); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .smoke-bg::before,
+  .smoke-bg::after {
+    animation: none;
+  }
+}
+
+.glass-panel {
+  background: color-mix(in srgb, var(--color-panel) 55%, transparent);
+  border: 1px solid color-mix(in srgb, #ffffff 10%, transparent);
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  box-shadow:
+    0 1px 0 0 color-mix(in srgb, #ffffff 6%, transparent) inset,
+    0 20px 50px -20px rgba(0, 0, 0, 0.6);
+}
+
+.text-glow {
+  text-shadow: 0 0 28px color-mix(in srgb, var(--color-accent) 45%, transparent);
+}
+
+/* El menú nativo de <select> lo dibuja el sistema operativo, no nuestro CSS
+   oscuro — forzamos fondo blanco y texto negro en las opciones para que
+   siempre se puedan leer, sin depender del tema del SO/navegador. */
+select {
+  color-scheme: light;
+}
+
+select option {
+  background-color: #ffffff;
+  color: #111827;
+}
