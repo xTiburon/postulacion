@@ -19,14 +19,6 @@ export async function POST(req: NextRequest) {
 
   const { email, minecraftUsuario, discordUsuario, edad, respuestas } = parsed.data;
 
-  const existente = await prisma.postulacion.findUnique({ where: { email } });
-  if (existente) {
-    return NextResponse.json(
-      { errores: ["Ya existe una postulación registrada con este correo electrónico."] },
-      { status: 409 }
-    );
-  }
-
   try {
     await prisma.postulacion.create({
       data: {
@@ -38,12 +30,6 @@ export async function POST(req: NextRequest) {
       },
     });
   } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
-      return NextResponse.json(
-        { errores: ["Ya existe una postulación registrada con este correo electrónico."] },
-        { status: 409 }
-      );
-    }
     console.error("Error al crear postulación:", error);
     return NextResponse.json({ errores: ["Ocurrió un error inesperado. Intenta nuevamente."] }, { status: 500 });
   }

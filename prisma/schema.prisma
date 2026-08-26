@@ -22,7 +22,9 @@ enum AccionRegistro {
 
 model Postulacion {
   id               String   @id @default(cuid())
-  email            String   @unique
+  // Sin restricción de unicidad a propósito: un postulante rechazado debe
+  // poder volver a postular más adelante con el mismo correo.
+  email            String
   minecraftUsuario String
   discordUsuario   String
   edad             Int
@@ -39,6 +41,7 @@ model Postulacion {
 
   @@index([estado])
   @@index([creadoEn])
+  @@index([email])
 }
 
 // Historial de quién aprobó, rechazó o eliminó cada postulación. Guarda una

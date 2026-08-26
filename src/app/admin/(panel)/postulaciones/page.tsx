@@ -4,7 +4,9 @@ import type { Estado } from "@prisma/client";
 import { FilaPostulacion } from "./FilaPostulacion";
 import { FiltroPregunta } from "./FiltroPregunta";
 import { BotonEliminarTodas } from "./BotonEliminarTodas";
+import { TarjetaRespuesta } from "./TarjetaRespuesta";
 import { construirWhere } from "@/lib/filtrosPostulaciones";
+import { TODAS_LAS_PREGUNTAS } from "@/lib/preguntas";
 
 export const metadata = { title: "Postulaciones — Admin PlanetMC" };
 export const dynamic = "force-dynamic";
@@ -44,7 +46,8 @@ export default async function PostulacionesPage({
   const q = sp.q ?? "";
   const estado = sp.estado ?? "";
   const modo: "individual" | "pregunta" = sp.modo === "pregunta" ? "pregunta" : "individual";
-  const preguntaKey = sp.pregunta ?? "";
+  const preguntaKey = sp.pregunta || (modo === "pregunta" ? TODAS_LAS_PREGUNTAS[0]?.key ?? "" : "");
+  const preguntaSeleccionada = TODAS_LAS_PREGUNTAS.find((p) => p.key === preguntaKey);
   const valorPregunta = sp.valor ?? "";
   const sort: CampoOrden = sp.sort && sp.sort in CAMPOS_ORDEN ? (sp.sort as CampoOrden) : "fecha";
   const dir: "asc" | "desc" = sp.dir === "asc" ? "asc" : "desc";
@@ -72,6 +75,7 @@ export default async function PostulacionesPage({
       estado: true,
       creadoEn: true,
       notasAdmin: true,
+      respuestas: true,
     },
   });
 
@@ -105,6 +109,8 @@ export default async function PostulacionesPage({
       </Link>
     );
   }
+
+  const returnTo = href({});
 
   const paramsExport = new URLSearchParams();
   if (estado) paramsExport.set("estado", estado);
@@ -199,36 +205,53 @@ export default async function PostulacionesPage({
 
       <p className="mt-4 text-xs text-muted">
         {total} {total === 1 ? "postulación" : "postulaciones"} en total
-        {modo === "pregunta" && preguntaKey ? " que coinciden con la pregunta seleccionada" : ""}
+        {modo === "pregunta" && preguntaSeleccionada ? ` — respuestas a "${preguntaSeleccionada.label}"` : ""}
       </p>
 
-      <div className="glass-panel mt-3 overflow-x-auto rounded-2xl">
-        <table className="w-full min-w-[760px] text-left text-sm">
-          <thead>
-            <tr className="border-b border-panel-border text-xs uppercase tracking-wide text-muted">
-              <th className="px-5 py-3 font-medium">{encabezadoOrdenable("minecraft", "Minecraft")}</th>
-              <th className="px-5 py-3 font-medium">Discord</th>
-              <th className="px-5 py-3 font-medium">Correo</th>
-              <th className="px-5 py-3 font-medium">{encabezadoOrdenable("edad", "Edad")}</th>
-              <th className="px-5 py-3 font-medium">Estado</th>
-              <th className="px-5 py-3 font-medium">{encabezadoOrdenable("fecha", "Fecha")}</th>
-              <th className="px-5 py-3 font-medium text-right">Acciones rápidas</th>
-            </tr>
-          </thead>
-          <tbody>
-            {postulaciones.map((p) => (
-              <FilaPostulacion key={p.id} p={{ ...p, tieneNotas: !!p.notasAdmin?.trim() }} />
-            ))}
-            {postulaciones.length === 0 && (
-              <tr>
-                <td colSpan={7} className="px-5 py-10 text-center text-muted">
-                  No hay postulaciones que coincidan con la búsqueda.
-                </td>
+      {modo === "pregunta" ? (
+        <div className="mt-3 space-y-3">
+          {postulaciones.map((p) => {
+            const respuestas = (p.respuestas ?? {}) as Record<string, string | boolean>;
+            const valorRespuesta = preguntaSeleccionada ? respuestas?.[preguntaSeleccionada.key] : undefined;
+            const respuesta =
+              typeof valorRespuesta === "boolean" ? (valorRespuesta ? "Sí" : "No") : (valorRespuesta as string) ?? "";
+            return <TarjetaRespuesta key={p.id} p={{ ...p, respuesta }} returnTo={returnTo} />;
+          })}
+          {postulaciones.length === 0 && (
+            <div className="glass-panel rounded-2xl px-5 py-10 text-center text-muted">
+              No hay postulaciones que coincidan con la búsqueda.
+            </div>
+          )}
+        </div>
+      ) : (
+        <div className="glass-panel mt-3 overflow-x-auto rounded-2xl">
+          <table className="w-full min-w-[760px] text-left text-sm">
+            <thead>
+              <tr className="border-b border-panel-border text-xs uppercase tracking-wide text-muted">
+                <th className="px-5 py-3 font-medium">{encabezadoOrdenable("minecraft", "Minecraft")}</th>
+                <th className="px-5 py-3 font-medium">Discord</th>
+                <th className="px-5 py-3 font-medium">Correo</th>
+                <th className="px-5 py-3 font-medium">{encabezadoOrdenable("edad", "Edad")}</th>
+                <th className="px-5 py-3 font-medium">Estado</th>
+                <th className="px-5 py-3 font-medium">{encabezadoOrdenable("fecha", "Fecha")}</th>
+                <th className="px-5 py-3 font-medium text-right">Acciones rápidas</th>
               </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {postulaciones.map((p) => (
+                <FilaPostulacion key={p.id} p={{ ...p, tieneNotas: !!p.notasAdmin?.trim() }} returnTo={returnTo} />
+              ))}
+              {postulaciones.length === 0 && (
+                <tr>
+                  <td colSpan={7} className="px-5 py-10 text-center text-muted">
+                    No hay postulaciones que coincidan con la búsqueda.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
 
       {totalPaginas > 1 && (
         <div className="mt-4 flex items-center justify-center gap-3 text-sm text-muted">

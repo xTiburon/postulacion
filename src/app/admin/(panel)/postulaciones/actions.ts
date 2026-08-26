@@ -88,7 +88,9 @@ export async function eliminarPostulacion(formData: FormData) {
   await prisma.postulacion.delete({ where: { id } });
 
   revalidarTodo();
-  redirect("/admin/postulaciones");
+
+  const returnTo = formData.get("returnTo");
+  redirect(typeof returnTo === "string" && returnTo.startsWith("/admin/postulaciones") ? returnTo : "/admin/postulaciones");
 }
 
 export async function eliminarTodasPostulaciones() {

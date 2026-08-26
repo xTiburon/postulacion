@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import type { Estado } from "@prisma/client";
 import { cambiarEstado } from "./actions";
+import { BotonEliminarRapido } from "./BotonEliminarRapido";
 
 export const estadoEstilo: Record<Estado, string> = {
   REVISAR: "bg-warning/15 text-warning border-warning/30",
@@ -10,7 +11,7 @@ export const estadoEstilo: Record<Estado, string> = {
   RECHAZADO: "bg-danger/15 text-danger border-danger/30",
 };
 
-const ACCIONES: { value: Estado; label: string; classes: string }[] = [
+export const ACCIONES: { value: Estado; label: string; classes: string }[] = [
   { value: "REVISAR", label: "Revisar", classes: "hover:border-warning hover:text-warning" },
   { value: "APROBADO", label: "Aprobar", classes: "hover:border-success hover:text-success" },
   { value: "RECHAZADO", label: "Rechazar", classes: "hover:border-danger hover:text-danger" },
@@ -27,7 +28,7 @@ export type FilaData = {
   tieneNotas: boolean;
 };
 
-export function FilaPostulacion({ p }: { p: FilaData }) {
+export function FilaPostulacion({ p, returnTo }: { p: FilaData; returnTo: string }) {
   const router = useRouter();
 
   return (
@@ -56,20 +57,23 @@ export function FilaPostulacion({ p }: { p: FilaData }) {
         {new Intl.DateTimeFormat("es-CL", { dateStyle: "short", timeStyle: "short" }).format(p.creadoEn)}
       </td>
       <td className="px-5 py-3" onClick={(e) => e.stopPropagation()}>
-        <form action={cambiarEstado} className="flex justify-end gap-1.5">
-          <input type="hidden" name="id" value={p.id} />
-          {ACCIONES.filter((a) => a.value !== p.estado).map((a) => (
-            <button
-              key={a.value}
-              type="submit"
-              name="estado"
-              value={a.value}
-              className={`rounded-full border border-panel-border px-2.5 py-1 text-[11px] font-medium text-muted transition ${a.classes}`}
-            >
-              {a.label}
-            </button>
-          ))}
-        </form>
+        <div className="flex justify-end gap-1.5">
+          <form action={cambiarEstado} className="flex gap-1.5">
+            <input type="hidden" name="id" value={p.id} />
+            {ACCIONES.filter((a) => a.value !== p.estado).map((a) => (
+              <button
+                key={a.value}
+                type="submit"
+                name="estado"
+                value={a.value}
+                className={`rounded-full border border-panel-border px-2.5 py-1 text-[11px] font-medium text-muted transition ${a.classes}`}
+              >
+                {a.label}
+              </button>
+            ))}
+          </form>
+          <BotonEliminarRapido id={p.id} minecraftUsuario={p.minecraftUsuario} returnTo={returnTo} />
+        </div>
       </td>
     </tr>
   );

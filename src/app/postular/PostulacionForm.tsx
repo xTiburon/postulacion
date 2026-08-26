@@ -65,9 +65,7 @@ export function PostulacionForm() {
         return;
       }
 
-      if (res.status === 409) {
-        setErrores(["Ya existe una postulación registrada con este correo electrónico."]);
-      } else if (json.errores) {
+      if (json.errores) {
         setErrores(json.errores as string[]);
       } else {
         setErrores(["Ocurrió un error inesperado. Intenta nuevamente."]);

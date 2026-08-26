@@ -58,7 +58,7 @@ export function FiltroPregunta({
           type="text"
           name="valor"
           defaultValue={valorInicial}
-          placeholder="Texto a buscar en la respuesta..."
+          placeholder="Filtrar por texto en la respuesta (opcional)..."
           className={inputClass}
         />
       )}
