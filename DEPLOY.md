@@ -18,14 +18,17 @@ Tiempo estimado: 20-30 minutos, sin escribir código adicional.
 
 ## 1. Crear la base de datos (Neon)
 
-1. Ve a [neon.tech](https://neon.tech) y crea un proyecto nuevo, por ejemplo `postulaciones-planetmc`.
-2. En el dashboard del proyecto, ve a **Connection Details**.
+1. Ve a [neon.tech](https://neon.tech) y crea un proyecto nuevo, por ejemplo `postulaciones-planetmc`. Esto crea tu branch principal (`main`) — **esta es la base de datos de producción**, la que va a tener las postulaciones reales.
+2. En el dashboard del proyecto, ve a **Connection Details** (sobre el branch `main`).
 3. Copia dos cadenas de conexión:
-   - **Pooled connection** (para uso normal de la app) → esta será tu `DATABASE_URL`.
-   - **Direct connection** (sin pooling, para migraciones) → esta será tu `DIRECT_URL`.
+   - **Pooled connection** (para uso normal de la app) → esta será tu `DATABASE_URL` **de producción**.
+   - **Direct connection** (sin pooling, para migraciones) → esta será tu `DIRECT_URL` **de producción**.
    Ambas se ven muy parecidas, la diferencia suele ser que la pooled incluye `-pooler` en el host.
+4. Crea además un **branch separado para desarrollo local**: en el dashboard del proyecto, ve a **Branches → Create branch**, créalo a partir de `main` (puedes llamarlo `local-dev`) y copia también sus dos cadenas de conexión (pooled y direct).
 
-Guarda ambos valores, los necesitarás en el paso 4 y 6.
+Guarda los cuatro valores (dos de `main`, dos de `local-dev`): los de `main` van solo a Vercel (paso 6), los de `local-dev` van solo a tu `.env.local` (paso 4).
+
+> **Por qué separar esto:** el comando que usarás en tu máquina para desarrollar (`prisma migrate dev`) puede pedir **resetear la base de datos** si detecta cambios de esquema manuales o desincronizados. Si tu `.env.local` apuntara a la misma base de datos que producción, ese reset borraría todas las postulaciones reales. Con un branch separado, ese riesgo desaparece: lo peor que puede pasar en `local-dev` es perder datos de prueba.
 
 ---
 
@@ -57,10 +60,10 @@ El sistema le da acceso al panel a **cualquiera que tenga un rol específico** e
 ## 4. Configurar el proyecto localmente
 
 1. Copia `.env.example` a un nuevo archivo llamado `.env.local`.
-2. Completa los valores:
+2. Completa los valores (usa las cadenas del branch **`local-dev`**, no las de `main`):
    ```
-   DATABASE_URL="<pooled connection de Neon>"
-   DIRECT_URL="<direct connection de Neon>"
+   DATABASE_URL="<pooled connection del branch local-dev>"
+   DIRECT_URL="<direct connection del branch local-dev>"
    AUTH_SECRET="<genera uno abajo>"
    AUTH_DISCORD_ID="<client id de discord>"
    AUTH_DISCORD_SECRET="<client secret de discord>"
@@ -105,10 +108,10 @@ Crea un repositorio nuevo en GitHub (puede ser privado) y sigue las instruccione
 ## 6. Desplegar en Vercel
 
 1. Ve a [vercel.com/new](https://vercel.com/new) e importa el repositorio de GitHub.
-2. En **Environment Variables**, agrega las mismas variables de tu `.env.local`:
-   `DATABASE_URL`, `DIRECT_URL`, `AUTH_SECRET`, `AUTH_DISCORD_ID`, `AUTH_DISCORD_SECRET`, `ADMIN_DISCORD_IDS`.
+2. En **Environment Variables**, agrega las variables de producción — **usa las cadenas del branch `main` de Neon (paso 1), no las de `local-dev`**:
+   `DATABASE_URL`, `DIRECT_URL` (del branch `main`), `AUTH_SECRET`, `AUTH_DISCORD_ID`, `AUTH_DISCORD_SECRET`, `ADMIN_DISCORD_IDS`.
 3. Click **Deploy**. En unos minutos tendrás una URL tipo `postulaciones-staff.vercel.app` funcionando.
-4. Las tablas ya existen en Neon (las creaste en el paso 4), así que no necesitas hacer nada más con la base de datos.
+4. Las tablas del branch `main` se crean corriendo `npm run db:deploy` una vez, apuntando temporalmente tu terminal a las cadenas de `main` (por ejemplo, exportándolas solo para ese comando). Es la única vez que tocas la base de producción desde la terminal, y `migrate deploy` nunca resetea ni borra datos.
 
 ---
 
@@ -136,16 +139,21 @@ Listo — `postulacion.planetmc.net` queda funcionando de forma gratuita (dentro
 
 **Agregar, quitar o modificar preguntas del formulario:** edita `src/lib/preguntas.ts` — es la única fuente de verdad, se usa automáticamente en el formulario, la validación y la vista de detalle del panel admin. No requiere migraciones porque las respuestas se guardan como JSON.
 
-**Ver la base de datos directamente:** `npm run db:studio` abre una interfaz visual de Prisma sobre tu base de datos.
+**Ver la base de datos directamente:** `npm run db:studio` abre una interfaz visual de Prisma sobre tu base de datos (recuerda: si tu `.env.local` apunta a `local-dev`, esto abre la de desarrollo, no la real).
 
 **Revisar postulaciones:** todo se hace desde `/admin` una vez autenticado con una cuenta de Discord autorizada.
+
+**Aplicar un cambio de esquema nuevo a producción** (por ejemplo, si en el futuro se agrega otro campo fijo a `Postulacion`): la migración se escribe y prueba primero contra `local-dev` con `npm run db:migrate`, se sube al repositorio, y luego se aplica a producción **únicamente** con `npm run db:deploy` (`prisma migrate deploy`) apuntando a las cadenas de `main`. Nunca corras `db:migrate` ni `prisma db push` contra `main`.
 
 ---
 
 ## Seguridad de los datos (por qué nunca se pierde información)
 
+- **Subir cambios de código (features, diseño, textos) nunca toca la base de datos.** El comando que Vercel corre en cada despliegue es `prisma generate && next build` — solo prepara el cliente de Prisma y compila la app, no ejecuta ninguna migración ni consulta a la base de datos. Actualizar algo visual, agregar un botón o cambiar una pantalla (como lo hecho en esta conversación) jamás puede borrar o modificar las postulaciones guardadas: eso solo ocurriría si alguien ejecuta manualmente un comando de migración contra la base de producción, y como se explica más abajo, el único comando permitido para eso (`db:deploy`) nunca resetea ni borra datos.
+- **Todas las postulaciones caben en una sola base de datos y no hay ningún límite que las descarte.** El panel muestra 20 por página solo para que la tabla sea legible — es paginación de la vista, no un tope de almacenamiento: si postulan 100 o 10.000 personas, todas quedan guardadas y accesibles (contador de "total" siempre exacto, y todas las páginas navegables). El "Respaldo completo (JSON)" y las exportaciones a CSV/Excel siempre incluyen el 100% de las postulaciones que coincidan con el filtro aplicado, nunca solo la página visible.
 - **Las respuestas del formulario se guardan como JSON**, no como columnas fijas. Esto significa que agregar, quitar o modificar preguntas en `src/lib/preguntas.ts` **nunca borra ni corrompe** postulaciones existentes: cada postulación conserva exactamente lo que la persona respondió el día que postuló, sin importar cómo cambie el formulario después. Si quitas una pregunta, su respuesta antigua simplemente deja de mostrarse en el panel, pero sigue intacta en la base de datos.
-- **Eliminar una postulación es la única forma de perder datos**, y es una acción manual, con confirmación explícita, que además queda registrada en `/admin/registro` (quién la eliminó y cuándo) — nunca ocurre automáticamente.
+- **Solo dos acciones borran postulaciones, y ambas son manuales y con confirmación explícita:** eliminar una postulación individual (desde su detalle o con el botón "Eliminar" rápido de la lista) y "Eliminar todas" (pensado para vaciar la lista entre ciclos de reclutamiento, exige escribir una frase de confirmación). Las dos quedan registradas en `/admin/registro` (quién y cuándo). Ningún cambio visual, de preguntas, de filtros o de despliegue del código borra datos — solo estas dos acciones explícitas del panel.
 - **Respaldo completo bajo demanda:** desde el panel principal (`/admin`), el botón "Respaldo completo (JSON)" descarga absolutamente todo (todas las postulaciones con sus respuestas completas + el registro de auditoría) en un archivo. Es independiente del formulario actual — sirve como copia de seguridad sin importar qué tan viejo o distinto sea el formulario con el que se llenó cada una.
 - **Los cambios estructurales a la base de datos** (por ejemplo, agregar un nuevo campo fijo como `email`) se aplican mediante migraciones de Prisma versionadas en el repositorio (`prisma/migrations/`) — son cambios explícitos, revisables y reversibles, nunca un borrado silencioso.
-- **Neon** (tu proveedor de base de datos) mantiene además su propio historial de recuperación ante desastres (point-in-time recovery) por su cuenta, como red de seguridad adicional a nivel de infraestructura.
+- **`local-dev` está separado de `main`** (ver paso 1) precisamente para que iterar en desarrollo (`prisma migrate dev`, que sí puede resetear una base de datos si detecta desincronización) nunca pueda tocar la base de datos real. Contra `main` solo se usa `prisma migrate deploy`, que únicamente aplica migraciones nuevas y nunca resetea ni borra filas existentes.
+- **Neon** (tu proveedor de base de datos) mantiene además su propio historial de recuperación ante desastres (point-in-time recovery) por su cuenta, como red de seguridad adicional a nivel de infraestructura — revisa en tu plan de Neon cuántos días de retención incluye.
