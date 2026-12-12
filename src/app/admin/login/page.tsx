@@ -2,9 +2,7 @@ import Link from "next/link";
 import { signIn } from "@/auth";
 import { Logo } from "@/components/Logo";
 
-export const metadata = {
-  title: "Ingresar — Admin PlanetMC",
-};
+export const metadata = { title: "Entrar — Panel de postulaciones" };
 
 export default async function AdminLoginPage({
   searchParams,
@@ -12,25 +10,28 @@ export default async function AdminLoginPage({
   searchParams: Promise<{ error?: string; callbackUrl?: string }>;
 }) {
   const { error, callbackUrl } = await searchParams;
+  // El middleware manda SinPermiso cuando la sesión es válida pero el rol ya
+  // no: conviene distinguirlo de un fallo de login.
+  const sinPermiso = error === "SinPermiso";
 
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center px-6">
-      <Link href="/" className="mb-8 flex items-center gap-2">
+      <Link href="/" className="mb-9 flex min-h-[44px] items-center gap-2">
         <Logo className="h-7 w-7" />
-        <span className="font-display text-sm font-bold tracking-[0.2em] text-muted uppercase">
-          PlanetMC
-        </span>
+        <span className="text-[15px] font-semibold tracking-tight text-white">PlanetMC</span>
       </Link>
 
-      <div className="glass-panel w-full max-w-sm rounded-2xl px-8 py-10 text-center">
-        <h1 className="text-xl font-semibold tracking-tight">Panel de administración</h1>
-        <p className="mt-2 text-sm text-muted">
-          Inicia sesión con la cuenta de Discord autorizada para gestionar postulaciones.
+      <div className="glass-panel w-full max-w-sm rounded-3xl px-7 py-9 text-center">
+        <h1 className="titulo text-[22px]">Panel de postulaciones</h1>
+        <p className="mt-2.5 text-[14.5px] leading-relaxed text-muted">
+          Para el encargado del staff y la administración.
         </p>
 
         {error && (
-          <p className="mt-4 rounded-lg border border-danger/40 bg-danger/10 px-4 py-2.5 text-sm text-danger">
-            Tu cuenta de Discord no tiene permisos de administrador.
+          <p className="mt-5 rounded-xl border border-danger/40 bg-danger/10 px-4 py-3 text-[13.5px] leading-relaxed text-danger">
+            {sinPermiso
+              ? "Tu cuenta ya no tiene el rol necesario en Discord."
+              : "Tu cuenta de Discord no tiene permiso para entrar aquí."}
           </p>
         )}
 
@@ -42,11 +43,16 @@ export default async function AdminLoginPage({
         >
           <button
             type="submit"
-            className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-accent to-accent-2 px-6 py-3 text-sm font-bold text-void transition hover:brightness-110"
+            className="mt-7 flex min-h-[50px] w-full items-center justify-center rounded-full bg-white px-6 text-[15px] font-medium text-black transition hover:bg-white/90"
           >
-            Iniciar sesión con Discord
+            Continuar con Discord
           </button>
         </form>
+
+        <p className="mt-5 text-[12.5px] leading-relaxed text-muted/80">
+          Se comprueban tus roles en el Discord del staff. Si dejas el cargo,
+          pierdes el acceso automáticamente.
+        </p>
       </div>
     </div>
   );

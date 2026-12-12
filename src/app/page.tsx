@@ -6,7 +6,7 @@ export default function HomePage() {
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="flex items-center justify-between px-6 py-5 sm:px-10">
-        <div className="flex items-center gap-2">
+        <div className="flex min-h-[44px] items-center gap-2">
           <Logo className="h-7 w-7" />
           <span className="font-display text-sm font-bold tracking-[0.2em] text-muted uppercase">
             PlanetMC
@@ -14,7 +14,7 @@ export default function HomePage() {
         </div>
         <Link
           href="/admin"
-          className="rounded-full border border-panel-border px-4 py-2 text-sm font-medium text-muted transition hover:border-accent hover:text-text"
+          className="flex min-h-[44px] items-center rounded-full border border-white/[0.12] px-4 text-[14px] text-muted transition hover:text-white"
         >
           Ingresar
         </Link>
@@ -51,7 +51,7 @@ export default function HomePage() {
 
         <Link
           href="/postular"
-          className="mt-10 inline-flex items-center justify-center rounded-full bg-gradient-to-r from-accent to-accent-2 px-8 py-3.5 text-sm font-bold text-void shadow-[0_0_30px_-6px_var(--color-accent)] transition hover:brightness-110 sm:text-base"
+          className="mt-10 inline-flex items-center justify-center min-h-[52px] rounded-full bg-white px-8 text-[15px] font-medium text-black transition hover:bg-white/90"
         >
           Empezar postulación
         </Link>

@@ -186,7 +186,7 @@ export function PostulacionForm() {
                     name={p.key}
                     type="checkbox"
                     required={p.requerida}
-                    className="mt-0.5 h-4 w-4 shrink-0 rounded border-panel-border accent-accent"
+                    className="mt-0.5 h-5 w-5 shrink-0 rounded border-panel-border accent-white"
                   />
                   <span>{p.label}</span>
                 </label>

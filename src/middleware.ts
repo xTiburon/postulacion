@@ -1,17 +1,29 @@
 import { auth } from "@/auth";
 import { NextResponse } from "next/server";
 
+/**
+ * Protege /admin. No basta con tener sesión: hace falta que el permiso siga
+ * siendo válido (`esAdmin`), que se revalida contra Discord cada pocos
+ * minutos. Así, a quien le quitan el rol deja de entrar aunque su sesión
+ * siguiera abierta.
+ */
 export default auth((req) => {
   const { pathname } = req.nextUrl;
-  const esRutaPublica = pathname === "/admin/login";
+  if (!pathname.startsWith("/admin")) return;
+  if (pathname === "/admin/login") return;
 
-  if (pathname.startsWith("/admin") && !esRutaPublica && !req.auth) {
-    const loginUrl = new URL("/admin/login", req.nextUrl.origin);
-    loginUrl.searchParams.set("callbackUrl", pathname);
-    return NextResponse.redirect(loginUrl);
+  const sesion = req.auth as (typeof req.auth & { esAdmin?: boolean }) | null;
+
+  if (!sesion) {
+    const url = new URL("/admin/login", req.nextUrl.origin);
+    url.searchParams.set("callbackUrl", pathname);
+    return NextResponse.redirect(url);
+  }
+  if (sesion.esAdmin !== true) {
+    const url = new URL("/admin/login", req.nextUrl.origin);
+    url.searchParams.set("error", "SinPermiso");
+    return NextResponse.redirect(url);
   }
 });
 
-export const config = {
-  matcher: ["/admin/:path*"],
-};
+export const config = { matcher: ["/admin/:path*"] };

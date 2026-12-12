@@ -1,14 +1,19 @@
 @import "tailwindcss";
 
+/* Mismo sistema visual que staff.planetmc.net: fondo oscuro, superficies de
+   vidrio, tipografía del sistema con tracking apretado y el celeste de
+   PlanetMC como acento. */
+
 :root {
-  --color-void: #05060c;
-  --color-panel: #0d101d;
-  --color-panel-border: #1f2437;
-  --color-text: #e7e9f5;
-  --color-muted: #9398b3;
-  --color-accent: #8b5cf6;
-  --color-accent-2: #22d3ee;
-  --color-success: #34d399;
+  --color-void: #070a12;
+  --color-panel: #0e1422;
+  --color-panel-2: #141b2c;
+  --color-panel-border: #1c2437;
+  --color-text: #e8ecf7;
+  --color-muted: #8d9ab8;
+  --color-accent: #5865F2;     /* marca */
+  --color-accent-2: #55FFFF;   /* celeste PlanetMC */
+  --color-success: #4ade80;
   --color-warning: #fbbf24;
   --color-danger: #f87171;
 }
@@ -16,6 +21,7 @@
 @theme inline {
   --color-void: var(--color-void);
   --color-panel: var(--color-panel);
+  --color-panel-2: var(--color-panel-2);
   --color-panel-border: var(--color-panel-border);
   --color-text: var(--color-text);
   --color-muted: var(--color-muted);
@@ -24,93 +30,99 @@
   --color-success: var(--color-success);
   --color-warning: var(--color-warning);
   --color-danger: var(--color-danger);
-  --font-display: var(--font-orbitron);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-sans);
+  --font-sans: var(--font-sans);
 }
 
-* {
-  border-color: var(--color-panel-border);
-}
+* { border-color: var(--color-panel-border); }
 
 html {
   background: var(--color-void);
   color-scheme: dark;
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior-y: none;
+  touch-action: pan-x pan-y;      /* sin zoom por pellizco, como en staff */
 }
 
 body {
   background: var(--color-void);
   color: var(--color-text);
-  font-family: var(--font-sans), Arial, Helvetica, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, ui-sans-serif, system-ui,
+               "Segoe UI", Roboto, sans-serif;
+  letter-spacing: -0.011em;
   position: relative;
   min-height: 100dvh;
 }
 
-/* Fondo tipo "humo" — negro profundo con nubes de luz muy suaves y lentas, sin imágenes externas */
+button, a, [role="button"] {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+input, select, textarea { font-size: max(16px, 1em); }  /* Safari no hace zoom */
+h1, h2, h3, p, span, li, dt, dd { overflow-wrap: break-word; }
+
+/* Fondo: los mismos halos que en staff, FIJOS y sin animación. El humo
+   animado con blur obligaba a repintar la pantalla entera y daba tirones al
+   desplazarse en móviles de gama media. */
 .smoke-bg {
   position: fixed;
   inset: 0;
   z-index: 0;
-  overflow: hidden;
-  background: radial-gradient(120% 100% at 50% -10%, #12141f 0%, var(--color-void) 55%);
-}
-
-.smoke-bg::before,
-.smoke-bg::after {
-  content: "";
-  position: absolute;
-  inset: -20%;
+  pointer-events: none;
   background-image:
-    radial-gradient(38% 30% at 18% 20%, color-mix(in srgb, var(--color-accent) 20%, transparent), transparent 70%),
-    radial-gradient(42% 34% at 82% 12%, color-mix(in srgb, var(--color-accent-2) 14%, transparent), transparent 70%),
-    radial-gradient(46% 38% at 50% 95%, color-mix(in srgb, var(--color-accent) 16%, transparent), transparent 70%),
-    radial-gradient(30% 26% at 90% 80%, color-mix(in srgb, #ffffff 6%, transparent), transparent 70%);
-  filter: blur(60px);
-  opacity: 0.8;
-  animation: smoke-drift 50s ease-in-out infinite alternate;
+    radial-gradient(42rem 26rem at 18% -8rem, color-mix(in srgb, var(--color-accent) 20%, transparent), transparent 68%),
+    radial-gradient(34rem 22rem at 92% 4rem, color-mix(in srgb, var(--color-accent-2) 10%, transparent), transparent 62%);
 }
 
-.smoke-bg::after {
-  filter: blur(90px);
-  opacity: 0.5;
-  animation-duration: 70s;
-  animation-direction: alternate-reverse;
+/* Superficie de vidrio. `vidrio` es el nombre que usa staff; `glass-panel`
+   se mantiene porque ya lo usan las páginas de esta web. */
+.glass-panel,
+.vidrio {
+  background: linear-gradient(180deg, rgba(255,255,255,0.055), rgba(255,255,255,0.022));
+  border: 1px solid rgba(255,255,255,0.09);
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  box-shadow:
+    0 1px 0 0 rgba(255,255,255,0.06) inset,
+    0 12px 32px -18px rgba(0,0,0,0.9);
 }
 
-@keyframes smoke-drift {
-  from { transform: translate3d(-3%, -2%, 0) scale(1); }
-  to { transform: translate3d(3%, 2%, 0) scale(1.06); }
+.vidrio-hover { transition: all 0.2s; }
+.vidrio-hover:hover {
+  background: linear-gradient(180deg, rgba(255,255,255,0.085), rgba(255,255,255,0.035));
+  border-color: rgba(255,255,255,0.16);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .smoke-bg::before,
-  .smoke-bg::after {
-    animation: none;
+/* Barra fija: sin blur en el teléfono, donde cuesta caro al desplazarse. */
+.barra-fija {
+  background: rgba(7, 10, 18, 0.94);
+  border-color: rgba(255,255,255,0.08);
+}
+@media (hover: hover) and (min-width: 640px) {
+  .barra-fija {
+    background: rgba(7, 10, 18, 0.72);
+    backdrop-filter: blur(20px) saturate(150%);
+    -webkit-backdrop-filter: blur(20px) saturate(150%);
   }
 }
 
-.glass-panel {
-  background: color-mix(in srgb, var(--color-panel) 55%, transparent);
-  border: 1px solid color-mix(in srgb, #ffffff 10%, transparent);
-  backdrop-filter: blur(20px) saturate(140%);
-  -webkit-backdrop-filter: blur(20px) saturate(140%);
-  box-shadow:
-    0 1px 0 0 color-mix(in srgb, #ffffff 6%, transparent) inset,
-    0 20px 50px -20px rgba(0, 0, 0, 0.6);
+.titulo {
+  font-weight: 600;
+  letter-spacing: -0.028em;
+  color: #fff;
 }
 
-.text-glow {
-  text-shadow: 0 0 28px color-mix(in srgb, var(--color-accent) 45%, transparent);
+/* En staff no hay resplandor en los títulos: se deja neutro. */
+.text-glow { text-shadow: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
-/* El menú nativo de <select> lo dibuja el sistema operativo, no nuestro CSS
-   oscuro — forzamos fondo blanco y texto negro en las opciones para que
-   siempre se puedan leer, sin depender del tema del SO/navegador. */
-select {
-  color-scheme: light;
-}
-
-select option {
-  background-color: #ffffff;
-  color: #111827;
-}
+/* El menú nativo de <select> lo dibuja el sistema, no nuestro CSS: se fuerza
+   fondo claro para que siempre se lea. */
+select { color-scheme: light; }
+select option { background-color: #ffffff; color: #111827; }

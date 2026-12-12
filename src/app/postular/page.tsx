@@ -10,7 +10,7 @@ export default function PostularPage() {
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="flex items-center justify-between px-6 py-5 sm:px-10">
-        <Link href="/" className="flex items-center gap-2">
+        <Link href="/" className="flex min-h-[44px] items-center gap-2">
           <Logo className="h-7 w-7" />
           <span className="font-display text-sm font-bold tracking-[0.2em] text-muted uppercase">
             PlanetMC
