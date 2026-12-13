@@ -43,3 +43,6 @@ next-env.d.ts
 
 # capturas del auditor movil
 capturas/
+
+# salida temporal al compilar las pruebas
+build-pruebas/
