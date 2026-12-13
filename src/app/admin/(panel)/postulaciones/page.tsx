@@ -7,6 +7,7 @@ import { BotonEliminarTodas } from "./BotonEliminarTodas";
 import { TarjetaRespuesta } from "./TarjetaRespuesta";
 import { construirWhere } from "@/lib/filtrosPostulaciones";
 import { PREGUNTAS_CONOCIDAS, TODAS_LAS_PREGUNTAS } from "@/lib/preguntas";
+import { revisarPostulacion, type Revision } from "@/lib/revisionAutomatica";
 
 export const metadata = { title: "Postulaciones — Admin PlanetMC" };
 export const dynamic = "force-dynamic";
@@ -40,6 +41,7 @@ export default async function PostulacionesPage({
     modo?: string;
     pregunta?: string;
     valor?: string;
+    revision?: string;
   }>;
 }) {
   const sp = await searchParams;
@@ -52,6 +54,9 @@ export default async function PostulacionesPage({
   const sort: CampoOrden = sp.sort && sp.sort in CAMPOS_ORDEN ? (sp.sort as CampoOrden) : "fecha";
   const dir: "asc" | "desc" = sp.dir === "asc" ? "asc" : "desc";
   const pagina = Math.max(1, Number(sp.pagina) || 1);
+  // Filtro por revisión automática. Se calcula leyendo las respuestas, así
+  // que no se puede filtrar en SQL: se traen más filas y se filtra aquí.
+  const filtroRevision = sp.revision === "sospechosa" || sp.revision === "revisar" ? sp.revision : "";
 
   const where = construirWhere({ q, estado, modo, pregunta: preguntaKey, valor: valorPregunta });
 
@@ -64,8 +69,10 @@ export default async function PostulacionesPage({
   const postulaciones = await prisma.postulacion.findMany({
     where,
     orderBy: { [CAMPOS_ORDEN[sort]]: dir },
-    skip: (paginaActual - 1) * POR_PAGINA,
-    take: POR_PAGINA,
+    // Con el filtro de revisión hay que mirar todas para poder clasificarlas;
+    // se pone un techo para no traer la base entera si crece mucho.
+    skip: filtroRevision ? 0 : (paginaActual - 1) * POR_PAGINA,
+    take: filtroRevision ? 500 : POR_PAGINA,
     select: {
       id: true,
       email: true,
@@ -79,6 +86,31 @@ export default async function PostulacionesPage({
     },
   });
 
+  // La revisión de cada una, para la insignia y el filtro.
+  const revisiones = new Map<string, Revision>();
+  for (const p of postulaciones) {
+    revisiones.set(
+      p.id,
+      revisarPostulacion({
+        edad: p.edad,
+        minecraftUsuario: p.minecraftUsuario,
+        discordUsuario: p.discordUsuario,
+        respuestas: (p.respuestas ?? {}) as Record<string, unknown>,
+      }),
+    );
+  }
+
+  const visibles = filtroRevision
+    ? postulaciones.filter((p) => {
+        const r = revisiones.get(p.id)!;
+        return filtroRevision === "sospechosa"
+          ? r.nivel === "sospechosa"
+          : r.nivel !== "limpia";
+      })
+    : postulaciones;
+
+  const marcadas = postulaciones.filter((p) => revisiones.get(p.id)!.nivel !== "limpia").length;
+
   function href(overrides: Record<string, string | number>) {
     const params = new URLSearchParams();
     if (q) params.set("q", q);
@@ -86,6 +118,7 @@ export default async function PostulacionesPage({
     if (modo === "pregunta") params.set("modo", modo);
     if (preguntaKey) params.set("pregunta", preguntaKey);
     if (valorPregunta) params.set("valor", valorPregunta);
+    if (filtroRevision) params.set("revision", filtroRevision);
     params.set("sort", sort);
     params.set("dir", dir);
     params.set("pagina", String(paginaActual));
@@ -203,6 +236,31 @@ export default async function PostulacionesPage({
         </button>
       </form>
 
+      {/* Revisión automática: solo señala, nunca descarta. */}
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <span className="text-xs text-muted">Revisión automática:</span>
+        {[
+          { clave: "", texto: "Todas" },
+          { clave: "revisar", texto: `Con avisos${marcadas ? ` (${marcadas})` : ""}` },
+          { clave: "sospechosa", texto: "Solo sospechosas" },
+        ].map((f) => (
+          <Link
+            key={f.clave || "todas"}
+            href={href({ revision: f.clave, pagina: 1 })}
+            className={`flex min-h-[34px] items-center rounded-full px-3.5 text-xs transition ${
+              filtroRevision === f.clave
+                ? "bg-white font-medium text-black"
+                : "border border-panel-border text-muted hover:text-text"
+            }`}
+          >
+            {f.texto}
+          </Link>
+        ))}
+        <span className="text-[11px] text-muted/70">
+          Son avisos, no decisiones: revísalas igual antes de descartar.
+        </span>
+      </div>
+
       <p className="mt-4 text-xs text-muted">
         {total} {total === 1 ? "postulación" : "postulaciones"} en total
         {modo === "pregunta" && preguntaSeleccionada ? ` — respuestas a "${preguntaSeleccionada.label}"` : ""}
@@ -210,7 +268,7 @@ export default async function PostulacionesPage({
 
       {modo === "pregunta" ? (
         <div className="mt-3 space-y-3">
-          {postulaciones.map((p) => {
+          {visibles.map((p) => {
             const respuestas = (p.respuestas ?? {}) as Record<string, string | boolean>;
             const valorRespuesta = preguntaSeleccionada ? respuestas?.[preguntaSeleccionada.key] : undefined;
             const respuesta =
@@ -238,8 +296,20 @@ export default async function PostulacionesPage({
               </tr>
             </thead>
             <tbody>
-              {postulaciones.map((p) => (
-                <FilaPostulacion key={p.id} p={{ ...p, tieneNotas: !!p.notasAdmin?.trim() }} returnTo={returnTo} />
+              {visibles.map((p) => (
+                <FilaPostulacion
+                  key={p.id}
+                  p={{
+                    ...p,
+                    tieneNotas: !!p.notasAdmin?.trim(),
+                    revision: {
+                      nivel: revisiones.get(p.id)!.nivel,
+                      puntos: revisiones.get(p.id)!.puntos,
+                      motivos: revisiones.get(p.id)!.avisos.map((a) => a.texto),
+                    },
+                  }}
+                  returnTo={returnTo}
+                />
               ))}
               {postulaciones.length === 0 && (
                 <tr>

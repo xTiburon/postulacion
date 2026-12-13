@@ -26,6 +26,8 @@ export type FilaData = {
   estado: Estado;
   creadoEn: Date;
   tieneNotas: boolean;
+  /** Resultado de la revisión automática; no decide nada, solo avisa. */
+  revision?: { nivel: "limpia" | "revisar" | "sospechosa"; puntos: number; motivos: string[] };
 };
 
 export function FilaPostulacion({ p, returnTo }: { p: FilaData; returnTo: string }) {
@@ -38,6 +40,21 @@ export function FilaPostulacion({ p, returnTo }: { p: FilaData; returnTo: string
     >
       <td className="px-5 py-3">
         <span className="font-medium text-text">{p.minecraftUsuario}</span>
+        {p.revision && p.revision.nivel !== "limpia" && (
+          <span
+            title={p.revision.motivos.join(" · ")}
+            className="ml-2 rounded-full px-2 py-0.5 align-middle text-[10.5px] font-semibold"
+            style={{
+              color: p.revision.nivel === "sospechosa" ? "#f87171" : "#fbbf24",
+              background:
+                p.revision.nivel === "sospechosa"
+                  ? "rgba(248,113,113,0.14)"
+                  : "rgba(251,191,36,0.14)",
+            }}
+          >
+            {p.revision.nivel === "sospechosa" ? "sospechosa" : "revisar"}
+          </span>
+        )}
         {p.tieneNotas && (
           <span
             title="Tiene notas internas"

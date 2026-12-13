@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { PREGUNTAS_CONOCIDAS, TODAS_LAS_PREGUNTAS } from "@/lib/preguntas";
+import { ETIQUETA_NIVEL, revisarPostulacion } from "@/lib/revisionAutomatica";
 import { cambiarEstado, guardarNotas } from "../actions";
 import { BotonEliminar } from "./BotonEliminar";
 import type { Estado } from "@prisma/client";
@@ -108,6 +109,48 @@ export default async function DetallePostulacionPage({
           </form>
         </div>
       </div>
+
+      {(() => {
+        const rev = revisarPostulacion({
+          edad: postulacion.edad,
+          minecraftUsuario: postulacion.minecraftUsuario,
+          discordUsuario: postulacion.discordUsuario,
+          respuestas: (respuestas ?? {}) as Record<string, unknown>,
+        });
+        if (rev.nivel === "limpia") return null;
+        const e = ETIQUETA_NIVEL[rev.nivel];
+        return (
+          <section
+            className="mt-6 rounded-2xl border px-5 py-4"
+            style={{
+              borderColor: `color-mix(in srgb, ${e.color} 40%, transparent)`,
+              background: `color-mix(in srgb, ${e.color} 7%, transparent)`,
+            }}
+          >
+            <h2 className="text-xs font-semibold uppercase tracking-[0.15em]" style={{ color: e.color }}>
+              Revisión automática · {e.texto}
+            </h2>
+            <ul className="mt-3 space-y-2">
+              {rev.avisos.map((a) => (
+                <li key={a.codigo} className="text-sm leading-relaxed text-text">
+                  <span className="mr-2" aria-hidden style={{ color: e.color }}>—</span>
+                  {a.texto}
+                  {a.ejemplo && (
+                    <span className="mt-0.5 block pl-5 text-xs italic text-muted">
+                      «{a.ejemplo}»
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+            <p className="mt-3 text-[11.5px] leading-relaxed text-muted">
+              Esto no descarta a nadie: son señales para que lo mires tú. Escribir
+              muy formal no prueba que un texto sea de una IA, y alguien que
+              redacta bien puede disparar estos avisos.
+            </p>
+          </section>
+        );
+      })()}
 
       <div className="mt-6 space-y-4">
         {/* Se recorren también las preguntas retiradas: las postulaciones
