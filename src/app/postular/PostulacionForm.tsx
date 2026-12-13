@@ -96,7 +96,7 @@ export function PostulacionForm() {
 
         <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
           <a
-            href="https://discord.gg/28SYRxngb9"
+            href="https://discord.com/invite/planetmc"
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center justify-center rounded-full bg-gradient-to-r from-accent to-accent-2 px-6 py-2.5 text-sm font-bold text-void transition hover:brightness-110"
@@ -156,7 +156,7 @@ export function PostulacionForm() {
             className={inputClass}
           />
         </Campo>
-        <Campo label="Edad" htmlFor="edad" hint="Recuerda: se requieren 15 años o más para postular.">
+        <Campo label="Edad" htmlFor="edad" hint="Recuerda: se requieren 17 años o más para postular.">
           <input id="edad" name="edad" type="number" required min={1} max={120} className={inputClass} />
         </Campo>
       </Seccion>

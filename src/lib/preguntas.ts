@@ -171,7 +171,7 @@ export const PREGUNTAS_CONOCIDAS: Pregunta[] = [
 
 export const REQUISITOS = [
   "Tener micrófono funcional.",
-  "Tener 15 años o más.",
+  "Tener 17 años o más.",
   "No pertenecer al Staff de otro servidor.",
   "Tener disponibilidad y compromiso para colaborar con el servidor.",
 ];

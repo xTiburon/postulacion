@@ -8,7 +8,7 @@
  * Sobre "detectar IA": no existe forma fiable de saber si un texto lo
  * escribió una persona o un modelo. Los detectores fallan con quien escribe
  * bien y se saltan con pedir "escribe informal". Así que aquí no se afirma
- * que algo sea de IA: se señalan RASGOS que son raros en alguien de 15 años
+ * que algo sea de IA: se señalan RASGOS que son raros en alguien de 17 años
  * escribiendo rápido (longitud calcada en todas las respuestas, conectores
  * de redacción formal, guiones largos). Un postulante que escribe muy bien
  * puede dispararlos: por eso es un aviso, no un veredicto.
@@ -230,10 +230,10 @@ export function revisarPostulacion(entrada: {
   }
 
   // ── 3. Coherencia de los datos ────────────────────────────────
-  if (entrada.edad < 15) {
+  if (entrada.edad < 17) {
     avisos.push({
       codigo: "edad",
-      texto: `Dice tener ${entrada.edad} años y el mínimo son 15`,
+      texto: `Dice tener ${entrada.edad} años y el mínimo son 17`,
       gravedad: "alta",
     });
   }
