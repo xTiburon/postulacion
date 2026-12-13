@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { SECCIONES, TODAS_LAS_PREGUNTAS } from "@/lib/preguntas";
+import { PREGUNTAS_CONOCIDAS, SECCIONES, TODAS_LAS_PREGUNTAS } from "@/lib/preguntas";
 
 const selectClass =
   "rounded-xl border border-white/10 bg-white/[0.03] px-4 py-2.5 text-sm text-text outline-none transition focus:border-accent focus:bg-white/[0.05]";
@@ -17,7 +17,7 @@ export function FiltroPregunta({
 }) {
   const primeraPregunta = TODAS_LAS_PREGUNTAS[0]?.key ?? "";
   const [key, setKey] = useState(preguntaInicial || primeraPregunta);
-  const pregunta = TODAS_LAS_PREGUNTAS.find((p) => p.key === key);
+  const pregunta = PREGUNTAS_CONOCIDAS.find((p) => p.key === key);
 
   return (
     <>

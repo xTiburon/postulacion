@@ -6,7 +6,7 @@ import { FiltroPregunta } from "./FiltroPregunta";
 import { BotonEliminarTodas } from "./BotonEliminarTodas";
 import { TarjetaRespuesta } from "./TarjetaRespuesta";
 import { construirWhere } from "@/lib/filtrosPostulaciones";
-import { TODAS_LAS_PREGUNTAS } from "@/lib/preguntas";
+import { PREGUNTAS_CONOCIDAS, TODAS_LAS_PREGUNTAS } from "@/lib/preguntas";
 
 export const metadata = { title: "Postulaciones — Admin PlanetMC" };
 export const dynamic = "force-dynamic";
@@ -47,7 +47,7 @@ export default async function PostulacionesPage({
   const estado = sp.estado ?? "";
   const modo: "individual" | "pregunta" = sp.modo === "pregunta" ? "pregunta" : "individual";
   const preguntaKey = sp.pregunta || (modo === "pregunta" ? TODAS_LAS_PREGUNTAS[0]?.key ?? "" : "");
-  const preguntaSeleccionada = TODAS_LAS_PREGUNTAS.find((p) => p.key === preguntaKey);
+  const preguntaSeleccionada = PREGUNTAS_CONOCIDAS.find((p) => p.key === preguntaKey);
   const valorPregunta = sp.valor ?? "";
   const sort: CampoOrden = sp.sort && sp.sort in CAMPOS_ORDEN ? (sp.sort as CampoOrden) : "fecha";
   const dir: "asc" | "desc" = sp.dir === "asc" ? "asc" : "desc";

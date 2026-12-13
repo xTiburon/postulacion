@@ -162,7 +162,7 @@ export function PostulacionForm() {
       </Seccion>
 
       {SECCIONES.map((seccion, i) => (
-        <Seccion key={seccion.titulo} titulo={seccion.titulo} indice={i + 2}>
+        <Seccion key={seccion.titulo} titulo={seccion.titulo} descripcion={seccion.descripcion} indice={i + 2}>
           {seccion.preguntas.map((p) => {
             if (p.condicional) {
               const valorTrigger = condicionValores[p.condicional.dependsOn];
@@ -194,7 +194,7 @@ export function PostulacionForm() {
             }
 
             return (
-              <Campo key={p.key} label={p.label} htmlFor={p.key}>
+              <Campo key={p.key} label={p.label} htmlFor={p.key} hint={p.ayuda}>
                 {p.tipo === "textarea" && (
                   <textarea id={p.key} name={p.key} required={p.requerida} rows={3} className={inputClass} />
                 )}
@@ -246,20 +246,29 @@ export function PostulacionForm() {
 
 function Seccion({
   titulo,
+  descripcion,
   indice,
   children,
 }: {
   titulo: string;
+  descripcion?: string;
   indice: number;
   children: React.ReactNode;
 }) {
   return (
     <section className="glass-panel mb-6 rounded-3xl px-6 py-7 sm:px-9 sm:py-8">
-      <div className="mb-6 flex items-baseline gap-3">
-        <span className="font-display text-xs font-bold text-accent-2/70">
-          {String(indice).padStart(2, "0")}
-        </span>
-        <h2 className="text-xs font-semibold uppercase tracking-[0.2em] text-accent-2">{titulo}</h2>
+      <div className="mb-6">
+        <div className="flex items-baseline gap-3">
+          <span className="text-xs font-bold text-accent-2/70">
+            {String(indice).padStart(2, "0")}
+          </span>
+          <h2 className="text-xs font-semibold uppercase tracking-[0.2em] text-accent-2">
+            {titulo}
+          </h2>
+        </div>
+        {descripcion && (
+          <p className="mt-2.5 text-[13.5px] leading-relaxed text-muted">{descripcion}</p>
+        )}
       </div>
       <div className="space-y-5">{children}</div>
     </section>

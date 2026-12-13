@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
-import { TODAS_LAS_PREGUNTAS } from "@/lib/preguntas";
+import { PREGUNTAS_CONOCIDAS, TODAS_LAS_PREGUNTAS } from "@/lib/preguntas";
 import { cambiarEstado, guardarNotas } from "../actions";
 import { BotonEliminar } from "./BotonEliminar";
 import type { Estado } from "@prisma/client";
@@ -110,12 +110,22 @@ export default async function DetallePostulacionPage({
       </div>
 
       <div className="mt-6 space-y-4">
-        {TODAS_LAS_PREGUNTAS.map((p) => {
+        {/* Se recorren también las preguntas retiradas: las postulaciones
+            recibidas antes guardan esas respuestas y seguirían invisibles. */}
+        {PREGUNTAS_CONOCIDAS.map((p) => {
           const valor = respuestas?.[p.key];
           if (valor === undefined || valor === "") return null;
+          const yaNoSePregunta = !TODAS_LAS_PREGUNTAS.some((a) => a.key === p.key);
           return (
             <div key={p.key} className="glass-panel rounded-xl px-5 py-4">
-              <p className="text-xs font-medium uppercase tracking-wide text-accent-2">{p.label}</p>
+              <p className="text-xs font-medium uppercase tracking-wide text-accent-2">
+                {p.label}
+                {yaNoSePregunta && (
+                  <span className="ml-2 normal-case tracking-normal text-muted/70">
+                    · pregunta retirada
+                  </span>
+                )}
+              </p>
               <p className="mt-1.5 whitespace-pre-wrap text-sm text-text">
                 {typeof valor === "boolean" ? (valor ? "Sí, confirmado." : "No confirmado.") : valor}
               </p>
